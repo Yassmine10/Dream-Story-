@@ -1,0 +1,5 @@
+{% extends "shop/studio/base.html" %}
+{% block content %}
+<p class="eyebrow">Confirmation</p><h1>{{ title }}</h1>
+<section class="panel form-panel"><p>Confirmez-vous la suppression de <b>{{ object }}</b> ?</p><p>Cette action retire l’élément du catalogue.</p><form method="post">{% csrf_token %}<div class="form-actions"><button class="button danger">Confirmer la suppression</button><a class="button secondary" href="{% url back_url %}">Annuler</a></div></form></section>
+{% endblock %}

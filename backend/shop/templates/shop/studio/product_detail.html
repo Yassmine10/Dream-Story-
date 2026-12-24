@@ -1,0 +1,25 @@
+{% extends "shop/studio/base.html" %}
+{% block content %}
+<div class="page-title"><div><p class="eyebrow">Détail du produit</p><h1>{{ object.name }}</h1><p class="lead">Informations et images enregistrées dans le catalogue.</p></div><a class="button secondary" href="{% url 'studio:products' %}">← Retour aux produits</a></div>
+<div class="detail-layout">
+<section class="panel detail-card product-preview">
+  <h2>Photos</h2>
+  <div class="admin-gallery">
+    {% if object.image_file %}<figure><img src="{{ object.image_file.url }}" alt="{{ object.name }}"><figcaption>Photo principale</figcaption></figure>{% elif object.image %}<figure><img src="{{ object.image }}" alt="{{ object.name }}"><figcaption>Photo principale</figcaption></figure>{% endif %}
+    {% for image in images %}<figure><img src="{{ image.image_file.url }}" alt="{{ object.name }} {{ image.color }}"><figcaption>{% if image.color %}{{ image.color }}{% else %}Image commune{% endif %}</figcaption></figure>{% endfor %}
+    {% if not object.image_file and not object.image and not images %}<p class="empty">Aucune photo enregistrée.</p>{% endif %}
+  </div>
+</section>
+<section class="panel detail-card"><h2>Informations</h2><dl>
+<dt>Collection</dt><dd>{{ object.category.name }}</dd>
+<dt>Prix</dt><dd>{{ object.price|floatformat:3 }} TND</dd>
+<dt>Couleurs</dt><dd>{{ object.available_colors|join:", "|default:object.color|default:"Non renseignées" }}</dd>
+<dt>Tailles disponibles</dt><dd>{{ object.available_sizes|join:", "|default:"Non renseignées" }}</dd>
+<dt>Tailles indisponibles</dt><dd>{{ object.unavailable_sizes|join:", "|default:"Aucune" }}</dd>
+<dt>Visibilité</dt><dd>{% if object.active %}Visible en boutique{% else %}Masqué{% endif %}</dd>
+<dt>Description</dt><dd>{{ object.description|default:"Aucune description"|linebreaksbr }}</dd>
+</dl>
+<div class="form-actions"><a class="button" href="{% url 'studio:product_edit' object.pk %}">Modifier le produit</a><a class="button secondary" href="{% url 'studio:product_delete' object.pk %}">Supprimer</a></div>
+</section>
+</div>
+{% endblock %}

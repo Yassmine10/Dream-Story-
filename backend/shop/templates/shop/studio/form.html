@@ -1,0 +1,52 @@
+{% extends "shop/studio/base.html" %}
+{% block content %}
+<div class="page-title"><div><p class="eyebrow">Gestion boutique</p><h1>{{ title }}</h1><p class="lead">Les champs marqués sont nécessaires pour enregistrer.</p></div><a class="button secondary" href="{% url back_url %}">← Retour</a></div>
+<section class="panel form-panel"><form method="post" enctype="multipart/form-data">{% csrf_token %}
+{% for field in form %}
+<div class="form-row"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+{% endfor %}
+{% for error in form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+{% if image_formset %}
+<section class="gallery-editor">
+  <div class="panel-head"><h2>Galerie du produit</h2><button class="button secondary" type="button" id="add-product-image">＋ Ajouter une image</button></div>
+  <p class="muted">Associez chaque photo à sa couleur. Une photo sans couleur reste commune à toutes les variantes.</p>
+  {{ image_formset.management_form }}
+  {% if image_formset.non_form_errors %}<div class="field-error">{{ image_formset.non_form_errors }}</div>{% endif %}
+  <div id="product-image-forms">
+    {% for image_form in image_formset %}
+    <div class="gallery-row">
+      {% if image_form.instance.pk and image_form.instance.image_file %}<img class="gallery-thumb" src="{{ image_form.instance.image_file.url }}" alt="">{% endif %}
+      {% for hidden in image_form.hidden_fields %}{{ hidden }}{% endfor %}
+      {% for field in image_form.visible_fields %}
+        {% if field.name == "DELETE" %}<label class="delete-check">{{ field }} Supprimer cette image</label>
+        {% else %}<div class="form-row"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>{% endif %}
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <template id="empty-product-image-form"><div class="gallery-row">
+    {% for hidden in image_formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+    {% for field in image_formset.empty_form.visible_fields %}
+      {% if field.name == "DELETE" %}<label class="delete-check">{{ field }} Supprimer cette image</label>
+      {% else %}<div class="form-row"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endif %}
+    {% endfor %}
+  </div></template>
+</section>
+<script>
+(() => {
+  const button = document.getElementById('add-product-image')
+  const container = document.getElementById('product-image-forms')
+  const template = document.getElementById('empty-product-image-form')
+  const total = document.getElementById('id_images-TOTAL_FORMS')
+  button.addEventListener('click', () => {
+    const index = Number(total.value)
+    container.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__prefix__', index))
+    total.value = index + 1
+  })
+})()
+</script>
+{% endif %}
+<div class="form-actions"><button class="button">Enregistrer</button><a class="button secondary" href="{% url back_url %}">Annuler</a></div></form>
+{% if delete_url and perms.shop.delete_product or delete_url and perms.shop.delete_category %}<a class="danger-link" href="{% url delete_url object.pk %}">Supprimer</a>{% endif %}
+</section>
+{% endblock %}

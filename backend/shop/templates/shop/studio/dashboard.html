@@ -1,0 +1,22 @@
+{% extends "shop/studio/base.html" %}
+{% load static %}
+{% block content %}
+<p class="eyebrow">Votre espace boutique</p>
+<h1>Bonjour, {{ request.user.first_name|default:request.user.username }}.</h1>
+<p class="lead">Gérez le catalogue, les collections et les commandes de votre boutique.</p>
+{% if perms.shop.add_product %}<a class="button" href="{% url 'studio:product_add' %}">＋ &nbsp;Ajouter un produit</a>{% endif %}
+<div class="promo"><div><small>✧ &nbsp;Collection à la une</small><h2>Fakhama</h2><a href="{% url 'studio:categories' %}">Explorer les collections &nbsp; →</a></div><img src="{% static 'shop/studio/hero.webp' %}" alt="Collection Fakhama"></div>
+<section class="stats">
+{% if product_count != None %}<a class="stat" href="{% url 'studio:products' %}"><span>Produits <b>◇</b></span><strong>{{ product_count }}</strong><small>Dans le catalogue</small></a>{% endif %}
+{% if visible_count != None %}<a class="stat" href="{% url 'studio:products' %}?visibility=visible"><span>Visibles <b>◉</b></span><strong>{{ visible_count }}</strong><small>Affichés en boutique</small></a>{% endif %}
+{% if category_count != None %}<a class="stat" href="{% url 'studio:categories' %}"><span>Collections <b>▱</b></span><strong>{{ category_count }}</strong><small>Dans les deux rayons</small></a>{% endif %}
+{% if new_count != None %}<a class="stat" href="{% url 'studio:orders' %}?status=new"><span>À traiter <b>♧</b></span><strong>{{ new_count }}</strong><small>Nouvelles commandes</small></a>{% endif %}
+</section>
+{% if perms.shop.view_product %}<section class="panel"><div class="panel-head"><h2>Produits du catalogue</h2><a href="{% url 'studio:products' %}">Tout voir &nbsp; →</a></div>
+<div class="table-scroll"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Statut</th><th></th></tr></thead><tbody>
+{% for p in recent_products %}<tr><td><div class="item"><img src="{% if p.image_file %}{{ p.image_file.url }}{% elif p.image %}{{ p.image }}{% endif %}" alt=""><span><b>{{ p.name }}</b><small>DS-{{ p.pk|stringformat:"03d" }}</small></span></div></td><td>{{ p.category.name }}</td><td><b>{{ p.price|floatformat:3 }} TND</b></td><td><span class="badge {% if p.active %}good{% else %}off{% endif %}">{% if p.active %}Visible{% else %}Masqué{% endif %}</span></td><td><a class="icon-link" href="{% url 'studio:product_edit' p.pk %}">✎</a></td></tr>{% empty %}<tr><td colspan="5" class="empty">Le catalogue est vide. Ajoutez votre premier produit.</td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+{% if perms.shop.view_order %}<section class="panel"><div class="panel-head"><h2>Commandes récentes</h2><a href="{% url 'studio:orders' %}">Toutes les commandes →</a></div><div class="table-scroll"><table><thead><tr><th>Commande</th><th>Client</th><th>Date</th><th>Total</th><th>Statut</th></tr></thead><tbody>
+{% for o in recent_orders %}<tr><td><a href="{% url 'studio:order_detail' o.pk %}">N° {{ o.pk }}</a></td><td>{{ o.name }}</td><td>{{ o.created_at|date:"d/m/Y H:i" }}</td><td>{{ o.total|floatformat:3 }} TND</td><td><span class="badge">{{ o.get_status_display }}</span></td></tr>{% empty %}<tr><td colspan="5" class="empty">Aucune commande pour le moment.</td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+{% endblock %}

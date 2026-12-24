@@ -1,0 +1,8 @@
+{% extends "shop/studio/base.html" %}
+{% block content %}
+<div class="page-title"><div><p class="eyebrow">Organisation boutique</p><h1>Collections</h1><p class="lead">Organisez les catégories des rayons Femme et Enfants.</p></div>{% if perms.shop.add_category %}<a class="button" href="{% url 'studio:category_add' %}">＋ Ajouter une collection</a>{% endif %}</div>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Collection</th><th>Rayon</th><th>Produits</th><th>Ordre</th><th></th></tr></thead><tbody>
+{% for c in page %}<tr><td><div class="item">{% if c.image_file %}<img src="{{ c.image_file.url }}" alt="">{% else %}<span class="no-thumb">—</span>{% endif %}<span><b>{{ c.name }}</b><small>{{ c.slug }}</small></span></div></td><td>{{ c.get_group_display }}</td><td>{{ c.products.count }}</td><td>{{ c.position }}</td><td><a class="icon-link" href="{% url 'studio:category_edit' c.pk %}">Modifier</a></td></tr>{% empty %}<tr><td colspan="5" class="empty">Aucune collection. Créez une collection pour organiser les produits.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% include "shop/studio/pagination.html" %}
+{% endblock %}
