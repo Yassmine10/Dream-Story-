@@ -4,8 +4,9 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
+from django.conf import settings
 from django.views.decorators.http import require_GET, require_POST
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from .models import Category, CategoryGroupImage, Product, Order, OrderLine, StoreSettings
 
 @require_GET
@@ -54,8 +55,12 @@ def products(request):
                          "delivery_fee": StoreSettings.current().delivery_fee})
 
 @require_POST
+@csrf_exempt
 @transaction.atomic
 def create_order(request):
+    origin = request.headers.get("Origin", "").rstrip("/")
+    if origin not in settings.CORS_ALLOWED_ORIGINS or request.headers.get("X-Storefront-Request") != "dream-story-v1":
+        return JsonResponse({"error": "Origine de la requête invalide."}, status=403)
     try:
         data = json.loads(request.body)
         name = data["name"].strip()

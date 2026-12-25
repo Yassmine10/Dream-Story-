@@ -1,0 +1,146 @@
+[
+{
+  "model": "shop.category",
+  "pk": 2,
+  "fields": {
+    "name": "Robes",
+    "slug": "robes",
+    "group": "femme",
+    "position": 1,
+    "image_file": "collections/8835f172ef01304ed0018f0857c84619.jpg"
+  }
+},
+{
+  "model": "shop.category",
+  "pk": 3,
+  "fields": {
+    "name": "Hijabs",
+    "slug": "hijabs",
+    "group": "femme",
+    "position": 2,
+    "image_file": "collections/85d050f8b248dd87ad3a74f48ea46b2b.jpg"
+  }
+},
+{
+  "model": "shop.category",
+  "pk": 4,
+  "fields": {
+    "name": "Filles",
+    "slug": "filles",
+    "group": "enfants",
+    "position": 3,
+    "image_file": "collections/929d9c13c6c2d2c976bdec00afd29817.jpg"
+  }
+},
+{
+  "model": "shop.category",
+  "pk": 5,
+  "fields": {
+    "name": "Garçons",
+    "slug": "garcons",
+    "group": "enfants",
+    "position": 4,
+    "image_file": "collections/11c7ae11238bea30307046f46d670a5c.jpg"
+  }
+},
+{
+  "model": "shop.category",
+  "pk": 6,
+  "fields": {
+    "name": "Ensemble",
+    "slug": "ensemble",
+    "group": "femme",
+    "position": 0,
+    "image_file": "collections/WhatsApp_Image_2026-10-26_at_21.23.17.jpeg"
+  }
+},
+{
+  "model": "shop.categorygroupimage",
+  "pk": 1,
+  "fields": {
+    "group": "femme",
+    "image_file": "collection-groups/fashion_design_exactly_5_buttons.png"
+  }
+},
+{
+  "model": "shop.categorygroupimage",
+  "pk": 2,
+  "fields": {
+    "group": "enfants",
+    "image_file": "collection-groups/6d6ddfc59dcf3c4741de051015db4ddc.jpg"
+  }
+},
+{
+  "model": "shop.product",
+  "pk": 7,
+  "fields": {
+    "name": "fakhama",
+    "category": 6,
+    "color": "Beige , Bordeaux , Noir",
+    "available_colors": [
+      "Bordeaux",
+      "Noir",
+      "Beige"
+    ],
+    "available_sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "unavailable_sizes": [],
+    "price": "100.000",
+    "image": "",
+    "image_file": "products/fashion_design_exactly_5_buttons.png",
+    "description": "",
+    "active": true
+  }
+},
+{
+  "model": "shop.productimage",
+  "pk": 1,
+  "fields": {
+    "product": 7,
+    "color": "Noir",
+    "image_file": "products/gallery/WhatsApp_Image_2026-10-26_at_22.45.32.jpeg",
+    "position": 0
+  }
+},
+{
+  "model": "shop.productimage",
+  "pk": 2,
+  "fields": {
+    "product": 7,
+    "color": "Bordeaux",
+    "image_file": "products/gallery/WhatsApp_Image_2026-10-26_at_21.23.17.jpeg",
+    "position": 1
+  }
+},
+{
+  "model": "shop.productimage",
+  "pk": 3,
+  "fields": {
+    "product": 7,
+    "color": "Noir",
+    "image_file": "products/gallery/WhatsApp_Image_2026-10-26_at_22_PvgTg4H.45.32.jpeg",
+    "position": 1
+  }
+},
+{
+  "model": "shop.productimage",
+  "pk": 4,
+  "fields": {
+    "product": 7,
+    "color": "Bordeaux",
+    "image_file": "products/gallery/WhatsApp_Image_2026-10-26_at_19.00.57.jpeg",
+    "position": 1
+  }
+},
+{
+  "model": "shop.storesettings",
+  "pk": 1,
+  "fields": {
+    "delivery_fee": "8.000"
+  }
+}
+]

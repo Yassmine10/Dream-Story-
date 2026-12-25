@@ -4,9 +4,12 @@ import './style.css'
 import { buildGroups, CollectionCards, CollectionBrowser } from './Collections'
 
 const currentRoute = () => window.location.hash.startsWith('#/') ? window.location.hash.slice(1) : ''
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+const apiUrl = path => `${API_BASE_URL}${path}`
+const mediaUrl = path => !path || /^(https?:)?\/\//i.test(path) || path.startsWith('data:') ? path : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+const staticAsset = path => `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`
 const money = value => new Intl.NumberFormat('fr-TN', { style: 'currency', currency: 'TND', currencyDisplay: 'code', minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(Number(value))
 const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} } }
-const csrf = () => document.cookie.split('; ').find(c => c.startsWith('csrftoken='))?.split('=')[1] || ''
 
 function Icon({ name, size = 23, filled = false }) {
   const paths = {
@@ -44,8 +47,13 @@ function App() {
   const [order, setOrder] = useState(null)
   const load = () => {
     setStatus('loading')
-    fetch('/api/products/').then(r => { if (!r.ok) throw Error(); return r.json() })
-      .then(d => { setProducts(d.products); setCatalogCategories(d.categories); setGroupImages(d.group_images || {}); setDeliveryFee(Number(d.delivery_fee || 0)); setStatus('ready') }).catch(() => setStatus('error'))
+    fetch(apiUrl('/api/products/')).then(r => { if (!r.ok) throw Error(); return r.json() })
+      .then(d => {
+        setProducts(d.products.map(p => ({ ...p, image: mediaUrl(p.image), images: (p.images || []).map(image => ({ ...image, url: mediaUrl(image.url) })) })))
+        setCatalogCategories(d.categories.map(category => ({ ...category, image: mediaUrl(category.image) })))
+        setGroupImages(Object.fromEntries(Object.entries(d.group_images || {}).map(([key, value]) => [key, mediaUrl(value)])))
+        setDeliveryFee(Number(d.delivery_fee || 0)); setStatus('ready')
+      }).catch(() => setStatus('error'))
   }
   useEffect(load, [])
   useEffect(() => {
@@ -146,7 +154,7 @@ function App() {
     e.preventDefault(); setBusy(true); setNotice('')
     const form = new FormData(e.currentTarget)
     try {
-      const r = await fetch('/api/orders/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      const r = await fetch(apiUrl('/api/orders/'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Storefront-Request': 'dream-story-v1' },
         body: JSON.stringify({ name: form.get('name'), email: form.get('email'), phone: form.get('phone'), address: form.get('address'),
           items: cartItems.map(p => ({ id: p.id, quantity: p.quantity, color: p.selectedColor, size: p.selectedSize })) }) })
       if (!r.ok) throw Error()
@@ -171,7 +179,7 @@ function App() {
   return <>
     <div className="announcement"><Icon name="sparkle" size={17}/> Découvrez la nouvelle collection&nbsp; — &nbsp;Fakhama</div>
     <header id="haut" className="header">
-      <a className="brand" href="#haut"><img src="/images/logo.webp" alt=""/><span>Dream Story<small>BY YOSRA</small></span></a>
+      <a className="brand" href="#haut"><img src={staticAsset('images/logo.webp')} alt=""/><span>Dream Story<small>BY YOSRA</small></span></a>
       <nav className="desktop-nav" aria-label="Navigation principale">
         {Object.values(groups).map(g => <a key={g.slug} href={'#/collections/' + g.slug}>{g.label}</a>)}<a href="#/collections">Collections</a><a href="#histoire">Notre histoire</a>
       </nav>
@@ -193,7 +201,7 @@ function App() {
             <a className="primary" href="#collections">Découvrir la collection <Icon name="arrow" size={20}/></a>
           </div>
         </div>
-        <div className="hero-image"><img src="/images/hero-fakhama.webp" alt="Tenue bordeaux et hijab assorti dans un patio aux arches de pierre"/><span className="hero-tag"><Icon name="sparkle" size={17}/> Fakhama</span></div>
+        <div className="hero-image"><img src={staticAsset('images/hero-fakhama.webp')} alt="Tenue bordeaux et hijab assorti dans un patio aux arches de pierre"/><span className="hero-tag"><Icon name="sparkle" size={17}/> Fakhama</span></div>
       </section>
       <section className="section collections" id="collections">
         <div className="section-heading"><div className="eyebrow">Le vestiaire Dream Story</div><h2>Nos collections</h2></div>
@@ -211,7 +219,7 @@ function App() {
           {visible.map(renderProduct)}
         </div>
       </section>
-      <section className="story" id="histoire"><img src="/images/logo.webp" alt="Logo Dream Story by Yosra"/><div><div className="eyebrow plain">Notre histoire</div><h2>Dream Story by Yosra</h2><p>Un vestiaire de mode pudique, imaginé autour de coupes fluides, de couleurs douces et de pièces faciles à porter ensemble.</p><div className="story-social"><span>Suivez notre histoire</span><div className="social-links"><a href="https://www.facebook.com/profile.php?id=61595496092493" target="_blank" rel="noopener noreferrer" aria-label="Dream Story sur Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2v-2c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.8-.1-1.6-.2-2.4-.2-2.4 0-4.1 1.5-4.1 4.3v2.4H7.6v3.2h2.7V21z"/></svg></a><a href="https://www.instagram.com/dreamstorybyyosra" target="_blank" rel="noopener noreferrer" aria-label="Dream Story sur Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle className="social-dot" cx="17.7" cy="6.5" r="1"/></svg></a><a href="https://www.tiktok.com/@dreamstory2026?_r=1&_t=ZS-9CWZruwJMaf" target="_blank" rel="noopener noreferrer" aria-label="Dream Story sur TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3h3.1c.2 1.8 1.2 3.2 3.1 3.8v3.3a9.1 9.1 0 0 1-5-1.6v6.8a6.4 6.4 0 1 1-6.4-6.4c.5 0 1 0 1.5.2v3.5a2.9 2.9 0 1 0 1.7 2.7z"/></svg></a></div></div></div></section>
+      <section className="story" id="histoire"><img src={staticAsset('images/logo.webp')} alt="Logo Dream Story by Yosra"/><div><div className="eyebrow plain">Notre histoire</div><h2>Dream Story by Yosra</h2><p>Un vestiaire de mode pudique, imaginé autour de coupes fluides, de couleurs douces et de pièces faciles à porter ensemble.</p><div className="story-social"><span>Suivez notre histoire</span><div className="social-links"><a href="https://www.facebook.com/profile.php?id=61595496092493" target="_blank" rel="noopener noreferrer" aria-label="Dream Story sur Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2v-2c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.8-.1-1.6-.2-2.4-.2-2.4 0-4.1 1.5-4.1 4.3v2.4H7.6v3.2h2.7V21z"/></svg></a><a href="https://www.instagram.com/dreamstorybyyosra" target="_blank" rel="noopener noreferrer" aria-label="Dream Story sur Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle className="social-dot" cx="17.7" cy="6.5" r="1"/></svg></a><a href="https://www.tiktok.com/@dreamstory2026?_r=1&_t=ZS-9CWZruwJMaf" target="_blank" rel="noopener noreferrer" aria-label="Dream Story sur TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3h3.1c.2 1.8 1.2 3.2 3.1 3.8v3.3a9.1 9.1 0 0 1-5-1.6v6.8a6.4 6.4 0 1 1-6.4-6.4c.5 0 1 0 1.5.2v3.5a2.9 2.9 0 1 0 1.7 2.7z"/></svg></a></div></div></div></section>
       </>}
     </main>
     <footer><strong>Dream Story by Yosra</strong><a href="#haut">Retour en haut</a><span>Mode pudique · Boutique en ligne</span></footer>
