@@ -42,15 +42,15 @@ Depuis backend, lancer `python manage.py test`. Depuis frontend, lancer `npm run
 
 ## Publication
 
-Le déploiement est préparé pour GitHub Pages (React) et Render (Django, PostgreSQL et photos téléversées). Le workflow `.github/workflows/pages.yml` construit le site sous `/Dream-Story-/`. Le Blueprint `render.yaml` définit l’API, la base PostgreSQL et un disque persistant pour les images. Sur une base vide, `seed_catalog` importe le catalogue de départ et ses photos, sans importer de commandes ni de comptes locaux.
+Le déploiement gratuit est préparé pour GitHub Pages (React) et Render (Django), avec Neon pour PostgreSQL et Cloudinary pour les photos. Le workflow `.github/workflows/pages.yml` construit le site sous `/Dream-Story-/`. Le Blueprint `render.yaml` utilise Render Free. Sur une base vide, `seed_catalog` importe le catalogue de départ et ses photos, sans importer de commandes ni de comptes locaux.
 
 Pour publier :
 
-1. Créer le Blueprint Render depuis ce dépôt et renseigner `DJANGO_SUPERUSER_USERNAME` et `DJANGO_SUPERUSER_PASSWORD` dans Render. Choisir un mot de passe unique d’au moins 12 caractères. Ne pas enregistrer ces valeurs dans Git.
+1. Créer un projet gratuit Neon et un compte Cloudinary gratuit. Dans Render, créer le Blueprint depuis ce dépôt puis fournir les variables secrètes `DATABASE_URL` (URL Neon), `CLOUDINARY_URL` (URL API Cloudinary), `DJANGO_SUPERUSER_USERNAME` et `DJANGO_SUPERUSER_PASSWORD`. Choisir un mot de passe unique d’au moins 12 caractères. Ne pas enregistrer ces valeurs dans Git.
 2. Après le premier déploiement Render, copier l’adresse de l’API et la renseigner comme variable GitHub `VITE_API_BASE_URL` dans Settings → Secrets and variables → Actions → Variables.
 3. Dans Settings → Pages, choisir GitHub Actions comme source. Lancer une première fois « Deploy boutique to GitHub Pages » depuis l’onglet Actions; les pushes suivants sur `main` publieront automatiquement le site.
 
-La boutique est accessible à `https://yassmine10.github.io/Dream-Story-/` et l’administration à `/admin/` sur l’adresse Render. Les commandes sont enregistrées dans PostgreSQL et consultables dans l’administration. Le site ne prend pas de paiement en ligne et n’envoie pas encore d’e-mail de notification.
+La boutique est accessible à `https://yassmine10.github.io/Dream-Story-/` et l’administration à `/admin/` sur l’adresse Render. Les commandes sont enregistrées dans PostgreSQL Neon et consultables dans l’administration. Les offres gratuites ont des quotas et Render endort le serveur après inactivité; son réveil peut prendre environ une minute. Le site ne prend pas de paiement en ligne et n’envoie pas encore d’e-mail de notification.
 
 ## Suivi des commandes
 

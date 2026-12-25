@@ -1,33 +1,21 @@
-databases:
-  - name: dream-story-db
-    databaseName: dreamstory
-    user: dreamstory
-    plan: basic-256mb
-
 services:
   - type: web
     name: dream-story-api
     runtime: python
-    plan: starter
+    plan: free
     rootDir: backend
     buildCommand: bash build.sh
     startCommand: python manage.py migrate --noinput && python manage.py seed_catalog && python manage.py ensure_deploy_admin && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /api/products/
-    disk:
-      name: dream-story-media
-      mountPath: /opt/render/project/src/media
-      sizeGB: 1
     envVars:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_DEBUG
         value: "0"
       - key: DATABASE_URL
-        fromDatabase:
-          name: dream-story-db
-          property: connectionString
-      - key: MEDIA_ROOT
-        value: /opt/render/project/src/media
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
       - key: SHOP_FRONTEND_URL
         value: https://yassmine10.github.io/Dream-Story-/
       - key: CORS_ALLOWED_ORIGINS

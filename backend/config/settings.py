@@ -5,6 +5,8 @@ from corsheaders.defaults import default_headers
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dream-story-local-development")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL", "")
+USE_CLOUDINARY_MEDIA = bool(CLOUDINARY_URL)
 
 def env_list(name, default=""):
     return [value.strip() for value in os.environ.get(name, default).split(",") if value.strip()]
@@ -19,6 +21,7 @@ CORS_ALLOW_HEADERS = (*default_headers, "x-storefront-request")
 CORS_URLS_REGEX = r"^/api/.*$"
 INSTALLED_APPS = [
     "corsheaders",
+    *( ["cloudinary"] if USE_CLOUDINARY_MEDIA else [] ),
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles", "shop",
 ]
@@ -60,7 +63,7 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SAMESITE = "Lax"
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": {"BACKEND": "config.storage.CloudinaryMediaStorage" if USE_CLOUDINARY_MEDIA else "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
