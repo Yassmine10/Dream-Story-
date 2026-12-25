@@ -17,11 +17,11 @@ services:
       - key: CLOUDINARY_URL
         sync: false
       - key: SHOP_FRONTEND_URL
-        value: https://yassmine10.github.io/Dream-Story-/
+        value: https://dream-story-sigma.vercel.app/
       - key: CORS_ALLOWED_ORIGINS
-        value: https://yassmine10.github.io
+        value: https://yassmine10.github.io,https://dream-story-sigma.vercel.app
       - key: CSRF_TRUSTED_ORIGINS
-        value: https://yassmine10.github.io
+        value: https://yassmine10.github.io,https://dream-story-sigma.vercel.app
       - key: DJANGO_SUPERUSER_USERNAME
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
