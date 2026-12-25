@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.text import slugify
 import re
-from .models import Category, Product, Order, ProductImage
+from .models import Category, Product, Order, ProductImage, StoreSettings
 
 class ProductForm(forms.ModelForm):
     available_colors = forms.CharField(
@@ -124,8 +124,25 @@ class CategoryForm(forms.ModelForm):
                 self.add_error("slug", "Cet identifiant existe déjà.")
         return data
 
+class CategoryGroupImagesForm(forms.Form):
+    femme = forms.ImageField(required=False, label="Image du rayon Femme")
+    enfants = forms.ImageField(required=False, label="Image du rayon Enfants")
+
 class OrderStatusForm(forms.ModelForm):
     class Meta:
         model = Order
         fields = ("status",)
         labels = {"status": "Statut de la commande"}
+
+class DeliverySettingsForm(forms.ModelForm):
+    class Meta:
+        model = StoreSettings
+        fields = ("delivery_fee",)
+        labels = {"delivery_fee": "Frais de livraison (TND)"}
+        widgets = {"delivery_fee": forms.NumberInput(attrs={"step": "0.001", "min": "0"})}
+
+    def clean_delivery_fee(self):
+        value = self.cleaned_data["delivery_fee"]
+        if value < 0:
+            raise forms.ValidationError("Les frais de livraison ne peuvent pas être négatifs.")
+        return value

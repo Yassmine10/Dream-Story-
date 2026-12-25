@@ -26,6 +26,8 @@ function App() {
   const [route, setRoute] = useState(currentRoute)
   const [products, setProducts] = useState([])
   const [catalogCategories, setCatalogCategories] = useState([])
+  const [groupImages, setGroupImages] = useState({})
+  const [deliveryFee, setDeliveryFee] = useState(0)
   const [status, setStatus] = useState('loading')
   const [filter, setFilter] = useState('Tout')
   const [favorites, setFavorites] = useState(() => read('dream-favorites'))
@@ -33,6 +35,7 @@ function App() {
   const [panel, setPanel] = useState(null)
   const [selected, setSelected] = useState(null)
   const [selectedImage, setSelectedImage] = useState('')
+  const [imageZoom, setImageZoom] = useState(false)
   const [selectedColor, setSelectedColor] = useState('')
   const [selectedSize, setSelectedSize] = useState('')
   const [query, setQuery] = useState('')
@@ -42,7 +45,7 @@ function App() {
   const load = () => {
     setStatus('loading')
     fetch('/api/products/').then(r => { if (!r.ok) throw Error(); return r.json() })
-      .then(d => { setProducts(d.products); setCatalogCategories(d.categories); setStatus('ready') }).catch(() => setStatus('error'))
+      .then(d => { setProducts(d.products); setCatalogCategories(d.categories); setGroupImages(d.group_images || {}); setDeliveryFee(Number(d.delivery_fee || 0)); setStatus('ready') }).catch(() => setStatus('error'))
   }
   useEffect(load, [])
   useEffect(() => {
@@ -58,11 +61,11 @@ function App() {
   useEffect(() => { localStorage.setItem('dream-cart', JSON.stringify(cart)) }, [cart])
   useEffect(() => {
     if (!panel) return
-    const close = e => { if (e.key === 'Escape') setPanel(null) }
+    const close = e => { if (e.key === 'Escape') imageZoom ? setImageZoom(false) : setPanel(null) }
     document.addEventListener('keydown', close)
     document.body.style.overflow = 'hidden'
     return () => { document.removeEventListener('keydown', close); document.body.style.overflow = '' }
-  }, [panel])
+  }, [panel, imageZoom])
   useEffect(() => { if (notice) { const t = setTimeout(() => setNotice(''), 2800); return () => clearTimeout(t) } }, [notice])
   const toggleFavorite = id => setFavorites(prev => ({ ...prev, [id]: !prev[id] }))
   const changeQty = (id, delta) => setCart(prev => {
@@ -70,7 +73,7 @@ function App() {
     if (n <= 0) delete next[id]; else next[id] = n
     return next
   })
-  const groups = useMemo(() => buildGroups(catalogCategories, products), [catalogCategories, products])
+  const groups = useMemo(() => buildGroups(catalogCategories, products, groupImages), [catalogCategories, products, groupImages])
   const categories = ['Tout', ...catalogCategories.map(c => c.name)]
   const cartItems = Object.entries(cart).map(([key, quantity]) => {
     const [idText, colorText, sizeText] = key.split('::')
@@ -81,7 +84,8 @@ function App() {
       selectedSize: sizeText === undefined ? (p.sizes?.find(size => size.available)?.name || '') : decodeURIComponent(sizeText) }
   }).filter(Boolean)
   const count = cartItems.reduce((n, p) => n + p.quantity, 0)
-  const total = cartItems.reduce((n, p) => n + Number(p.price) * p.quantity, 0)
+  const subtotal = cartItems.reduce((n, p) => n + Number(p.price) * p.quantity, 0)
+  const total = subtotal + deliveryFee
   const visible = products.filter(p => filter === 'Tout' || p.category === filter)
   const searchResults = useMemo(() => products.filter(p => (p.name + ' ' + p.category + ' ' + p.color).toLowerCase().includes(query.toLowerCase().trim())), [products, query])
   const imagesForColor = (p, color) => {
@@ -91,7 +95,34 @@ function App() {
     if (common.length) return common
     return p.image ? [{ id: 'cover', url: p.image, color: '' }] : (p.images || []).filter(image => image.url)
   }
+  const galleryImages = selected ? imagesForColor(selected, selectedColor) : []
+  const moveGallery = delta => {
+    if (galleryImages.length < 2) return
+    const current = galleryImages.findIndex(image => image.url === selectedImage)
+    const next = (Math.max(current, 0) + delta + galleryImages.length) % galleryImages.length
+    setSelectedImage(galleryImages[next].url)
+  }
+  useEffect(() => {
+    if (panel !== 'product' || !selected || galleryImages.length < 2) return
+    const timer = window.setInterval(() => {
+      setSelectedImage(current => {
+        const index = galleryImages.findIndex(image => image.url === current)
+        return galleryImages[(Math.max(index, 0) + 1) % galleryImages.length].url
+      })
+    }, 8000)
+    return () => window.clearInterval(timer)
+  }, [panel, selected, selectedColor, selectedImage])
+  useEffect(() => {
+    if (panel !== 'product' || !imageZoom || galleryImages.length < 2) return
+    const navigate = event => {
+      if (event.key === 'ArrowRight') moveGallery(1)
+      if (event.key === 'ArrowLeft') moveGallery(-1)
+    }
+    document.addEventListener('keydown', navigate)
+    return () => document.removeEventListener('keydown', navigate)
+  }, [panel, imageZoom, selectedColor, selectedImage])
   const openProduct = p => {
+    setImageZoom(false)
     setSelected(p)
     setSelectedColor(p.colors?.[0]?.name || p.color || '')
     setSelectedSize(p.sizes?.find(size => size.available)?.name || '')
@@ -180,7 +211,7 @@ function App() {
           {visible.map(renderProduct)}
         </div>
       </section>
-      <section className="story" id="histoire"><img src="/images/logo.webp" alt="Logo Dream Story by Yosra"/><div><div className="eyebrow plain">Notre histoire</div><h2>Dream Story by Yosra</h2><p>Un vestiaire de mode pudique, imaginé autour de coupes fluides, de couleurs douces et de pièces faciles à porter ensemble.</p></div></section>
+      <section className="story" id="histoire"><img src="/images/logo.webp" alt="Logo Dream Story by Yosra"/><div><div className="eyebrow plain">Notre histoire</div><h2>Dream Story by Yosra</h2><p>Un vestiaire de mode pudique, imaginé autour de coupes fluides, de couleurs douces et de pièces faciles à porter ensemble.</p><div className="story-social"><span>Suivez notre histoire</span><div className="social-links"><a href="https://www.facebook.com/profile.php?id=61595496092493" target="_blank" rel="noopener noreferrer" aria-label="Dream Story sur Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2v-2c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.8-.1-1.6-.2-2.4-.2-2.4 0-4.1 1.5-4.1 4.3v2.4H7.6v3.2h2.7V21z"/></svg></a><a href="https://www.instagram.com/dreamstorybyyosra" target="_blank" rel="noopener noreferrer" aria-label="Dream Story sur Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle className="social-dot" cx="17.7" cy="6.5" r="1"/></svg></a><a href="https://www.tiktok.com/@dreamstory2026?_r=1&_t=ZS-9CWZruwJMaf" target="_blank" rel="noopener noreferrer" aria-label="Dream Story sur TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3h3.1c.2 1.8 1.2 3.2 3.1 3.8v3.3a9.1 9.1 0 0 1-5-1.6v6.8a6.4 6.4 0 1 1-6.4-6.4c.5 0 1 0 1.5.2v3.5a2.9 2.9 0 1 0 1.7 2.7z"/></svg></a></div></div></div></section>
       </>}
     </main>
     <footer><strong>Dream Story by Yosra</strong><a href="#haut">Retour en haut</a><span>Mode pudique · Boutique en ligne</span></footer>
@@ -192,10 +223,14 @@ function App() {
         {panel === 'menu' && <div className="menu-list">{Object.values(groups).map(g => <a key={g.slug} href={'#/collections/' + g.slug} onClick={() => setPanel(null)}>{g.label}</a>)}<a href="#/collections" onClick={() => setPanel(null)}>Collections</a><a href="#histoire" onClick={() => setPanel(null)}>Notre histoire</a></div>}
         {panel === 'product' && selected && <div className="product-modal-layout">
           <div className="product-gallery">
-            <div className="product-main-image">{selectedImage ? <img src={selectedImage} alt={selected.name + (selectedColor ? ' — ' + selectedColor : '')}/> : <span className="image-placeholder">Photo à venir</span>}</div>
-            {imagesForColor(selected, selectedColor).length > 1 && <div className="product-thumbnails">
-              {imagesForColor(selected, selectedColor).map((image, index) => <button type="button" key={image.id || image.url} className={selectedImage === image.url ? 'active' : ''} onClick={() => setSelectedImage(image.url)} aria-label={'Voir la photo ' + (index + 1)}><img src={image.url} alt=""/></button>)}
-            </div>}
+            <button type="button" className="product-main-image" onClick={() => selectedImage && setImageZoom(true)} aria-label="Agrandir la photo du produit">{selectedImage ? <img src={selectedImage} alt={selected.name + (selectedColor ? ' — ' + selectedColor : '')}/> : <span className="image-placeholder">Photo à venir</span>}</button>
+            {galleryImages.length > 1 && <>
+              <button type="button" className="gallery-arrow previous" onClick={() => moveGallery(-1)} aria-label="Image précédente">‹</button>
+              <button type="button" className="gallery-arrow next" onClick={() => moveGallery(1)} aria-label="Image suivante">›</button>
+              <div className="product-thumbnails">
+                {galleryImages.map((image, index) => <button type="button" key={image.id || image.url} className={selectedImage === image.url ? 'active' : ''} onClick={() => setSelectedImage(image.url)} aria-label={'Voir la photo ' + (index + 1)}><img src={image.url} alt=""/></button>)}
+              </div>
+            </>}
           </div>
           <div className="product-modal-info"><h3>{selected.name}</h3><p className="product-modal-price">{money(selected.price)}</p><p>{selected.description}</p>
             <div className="variant-fields">
@@ -222,11 +257,20 @@ function App() {
             <button className="secondary full" onClick={() => add(selected)}>Ajouter au panier <Icon name="bag" size={20}/></button><button className="secondary full" onClick={() => toggleFavorite(selected.id)}>{favorites[selected.id] ? 'Retirer des favoris' : 'Ajouter aux favoris'}</button>
           </div>
         </div>}
-        {panel === 'cart' && <>{cartItems.length ? <><div className="mini-list">{cartItems.map(p => <div className="cart-row" key={p.cartKey}>{p.image && <img src={p.image} alt=""/>}<div><strong>{p.name}</strong><small>{[p.selectedColor, p.selectedSize].filter(Boolean).join(' · ') || 'Option standard'} · {money(p.price)}</small><div className="quantity"><button onClick={() => changeQty(p.cartKey, -1)} aria-label="Retirer une unité">−</button>{p.quantity}<button onClick={() => changeQty(p.cartKey, 1)} aria-label="Ajouter une unité">+</button></div></div></div>)}</div><p className="total">Total <strong>{money(total)}</strong></p><button className="primary full" onClick={() => setPanel('checkout')}>Passer une commande <Icon name="arrow" size={20}/></button></> : <p className="empty">Votre panier est vide.</p>}</>}
+        {panel === 'product' && imageZoom && selected && selectedImage && <div className="image-zoom" role="dialog" aria-modal="true" aria-label={'Photo agrandie : ' + selected.name} onClick={e => { if (e.target === e.currentTarget) setImageZoom(false) }}>
+          <button type="button" className="zoom-close" onClick={() => setImageZoom(false)} aria-label="Fermer la photo agrandie"><Icon name="close" size={25}/></button>
+          {galleryImages.length > 1 && <button type="button" className="zoom-arrow previous" onClick={() => moveGallery(-1)} aria-label="Image précédente">‹</button>}
+          <img src={selectedImage} alt={selected.name + (selectedColor ? ' — ' + selectedColor : '')}/>
+          {galleryImages.length > 1 && <button type="button" className="zoom-arrow next" onClick={() => moveGallery(1)} aria-label="Image suivante">›</button>}
+          {galleryImages.length > 1 && <span className="zoom-count">{galleryImages.findIndex(image => image.url === selectedImage) + 1} / {galleryImages.length}</span>}
+        </div>}
+        {panel === 'cart' && <>{cartItems.length ? <><div className="mini-list">{cartItems.map(p => <div className="cart-row" key={p.cartKey}>{p.image && <img src={p.image} alt=""/>}<div><strong>{p.name}</strong><small>{[p.selectedColor, p.selectedSize].filter(Boolean).join(' · ') || 'Option standard'} · {money(p.price)}</small><div className="quantity"><button onClick={() => changeQty(p.cartKey, -1)} aria-label="Retirer une unité">−</button>{p.quantity}<button onClick={() => changeQty(p.cartKey, 1)} aria-label="Ajouter une unité">+</button></div></div></div>)}</div><div className="cart-totals"><p><span>Sous-total produits</span><strong>{money(subtotal)}</strong></p><p><span>Livraison</span><strong>{deliveryFee === 0 ? 'Gratuite' : money(deliveryFee)}</strong></p><p className="grand-total"><span>Total</span><strong>{money(total)}</strong></p></div><button className="primary full" onClick={() => setPanel('checkout')}>Passer une commande <Icon name="arrow" size={20}/></button></> : <p className="empty">Votre panier est vide.</p>}</>}
         {panel === 'checkout' && <form onSubmit={submitOrder} className="checkout">
           <div className="checkout-summary">
             <strong>Votre commande</strong>
             {cartItems.map(p => <div key={p.cartKey}><span>{p.name} · {[p.selectedColor, p.selectedSize].filter(Boolean).join(' / ') || 'Option standard'} × {p.quantity}</span><span>{money(Number(p.price) * p.quantity)}</span></div>)}
+            <div><span>Sous-total produits</span><span>{money(subtotal)}</span></div>
+            <div><span>Livraison</span><span>{deliveryFee === 0 ? 'Gratuite' : money(deliveryFee)}</span></div>
             <div className="summary-total"><strong>Total</strong><strong>{money(total)}</strong></div>
             <button type="button" className="details-link" onClick={() => setPanel('cart')}>Modifier le panier</button>
           </div>
@@ -243,3 +287,4 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App/>)
+

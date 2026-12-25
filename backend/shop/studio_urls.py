@@ -3,6 +3,7 @@ from . import studio
 
 app_name = "studio"
 urlpatterns = [
+    path("login/", studio.StudioLoginView.as_view(), name="login"),
     path("", studio.dashboard, name="dashboard"),
     path("studio/products/", studio.products, name="products"),
     path("studio/products/add/", studio.product_form, name="product_add"),
@@ -15,4 +16,5 @@ urlpatterns = [
     path("studio/collections/<int:pk>/delete/", studio.category_delete, name="category_delete"),
     path("studio/orders/", studio.orders, name="orders"),
     path("studio/orders/<int:pk>/", studio.order_detail, name="order_detail"),
+    path("studio/delivery/", studio.delivery_settings, name="delivery_settings"),
 ]

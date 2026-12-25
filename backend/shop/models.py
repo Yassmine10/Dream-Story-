@@ -18,6 +18,32 @@ class Category(models.Model):
     def __str__(self):
         return self.name
 
+class CategoryGroupImage(models.Model):
+    group = models.CharField(max_length=20, choices=Category.Group.choices, unique=True)
+    image_file = models.ImageField(upload_to="collection-groups/")
+
+    class Meta:
+        verbose_name = "Image de rayon"
+        verbose_name_plural = "Images des rayons"
+
+    def __str__(self):
+        return f"Image du rayon {self.get_group_display()}"
+
+class StoreSettings(models.Model):
+    delivery_fee = models.DecimalField(max_digits=9, decimal_places=3, default=0)
+
+    class Meta:
+        verbose_name = "Paramètre boutique"
+        verbose_name_plural = "Paramètres boutique"
+
+    def __str__(self):
+        return "Paramètres de livraison"
+
+    @classmethod
+    def current(cls):
+        settings, _ = cls.objects.get_or_create(pk=1)
+        return settings
+
 class Product(models.Model):
     name = models.CharField(max_length=120)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
@@ -60,6 +86,7 @@ class Order(models.Model):
     phone = models.CharField(max_length=30, default="")
     address = models.TextField()
     total = models.DecimalField(max_digits=12, decimal_places=3)
+    delivery_fee = models.DecimalField(max_digits=9, decimal_places=3, default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW, db_index=True)
 

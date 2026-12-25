@@ -77,3 +77,5 @@ Sur la fiche produit, le bouton d’ouverture affiche une galerie plein écran. 
 Les sélecteurs de tailles reprennent le modèle fourni : tailles en stock sélectionnables, tailles en rupture grisées et barrées avec une cloche. Dans l’administration, renseignez « Tailles disponibles » et « Tailles indisponibles ». Pour définir une couleur précise, utilisez le format `Noir|#171717`.
 
 Sur la fiche produit, l’ouverture affiche une galerie plein écran. Dans l’édition du produit, « Galerie du produit » permet d’ajouter plusieurs photos et d’indiquer la couleur associée à chacune. Quand le client choisit une couleur, la galerie affiche les photos associées. Une image sans couleur sert de photo commune.
+
+Les frais de livraison se règlent dans « Administration > Livraison » (`/admin/studio/delivery/`). Le montant configuré en TND apparaît dans le panier et le récapitulatif de commande. Django recalcule le total au moment de l’enregistrement et conserve les frais appliqués sur chaque commande.

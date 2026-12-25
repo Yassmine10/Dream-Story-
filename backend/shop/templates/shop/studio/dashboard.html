@@ -11,6 +11,7 @@
 {% if visible_count != None %}<a class="stat" href="{% url 'studio:products' %}?visibility=visible"><span>Visibles <b>◉</b></span><strong>{{ visible_count }}</strong><small>Affichés en boutique</small></a>{% endif %}
 {% if category_count != None %}<a class="stat" href="{% url 'studio:categories' %}"><span>Collections <b>▱</b></span><strong>{{ category_count }}</strong><small>Dans les deux rayons</small></a>{% endif %}
 {% if new_count != None %}<a class="stat" href="{% url 'studio:orders' %}?status=new"><span>À traiter <b>♧</b></span><strong>{{ new_count }}</strong><small>Nouvelles commandes</small></a>{% endif %}
+{% if perms.shop.change_storesettings %}<a class="stat" href="{% url 'studio:delivery_settings' %}"><span>Livraison <b>↗</b></span><strong>{{ delivery_fee|floatformat:3 }}</strong><small>TND par commande</small></a>{% endif %}
 </section>
 {% if perms.shop.view_product %}<section class="panel"><div class="panel-head"><h2>Produits du catalogue</h2><a href="{% url 'studio:products' %}">Tout voir &nbsp; →</a></div>
 <div class="table-scroll"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Statut</th><th></th></tr></thead><tbody>

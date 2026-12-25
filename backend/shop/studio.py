@@ -1,13 +1,14 @@
 from functools import wraps
 from django.contrib import messages
+from django.contrib.auth.views import LoginView
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import ProtectedError, Q
 from django.forms import inlineformset_factory
 from django.shortcuts import get_object_or_404, redirect, render
-from .models import Category, Product, ProductImage, Order
-from .studio_forms import CategoryForm, ProductForm, ProductImageForm, OrderStatusForm
+from .models import Category, CategoryGroupImage, Product, ProductImage, Order, StoreSettings
+from .studio_forms import CategoryForm, CategoryGroupImagesForm, ProductForm, ProductImageForm, OrderStatusForm, DeliverySettingsForm
 
 ProductImageFormSet = inlineformset_factory(
     Product, ProductImage, form=ProductImageForm, extra=1, can_delete=True,
@@ -15,7 +16,7 @@ ProductImageFormSet = inlineformset_factory(
 
 def studio_access(permission=None):
     def decorate(view):
-        @staff_member_required(login_url="admin:login")
+        @staff_member_required(login_url="studio:login")
         @wraps(view)
         def wrapped(request, *args, **kwargs):
             if permission and not request.user.has_perm("shop." + permission):
@@ -23,6 +24,12 @@ def studio_access(permission=None):
             return view(request, *args, **kwargs)
         return wrapped
     return decorate
+
+
+class StudioLoginView(LoginView):
+    template_name = "shop/studio/login.html"
+    redirect_authenticated_user = True
+    next_page = "/admin/"
 
 def page(request, queryset):
     return Paginator(queryset, 20).get_page(request.GET.get("page"))
@@ -41,6 +48,7 @@ def dashboard(request):
         "visible_count": Product.objects.filter(active=True).count() if can_products else None,
         "category_count": Category.objects.count() if can_categories else None,
         "new_count": Order.objects.filter(status=Order.Status.NEW).count() if can_orders else None,
+        "delivery_fee": StoreSettings.current().delivery_fee if request.user.has_perm("shop.change_storesettings") else None,
         "recent_products": Product.objects.select_related("category").order_by("-id")[:6] if can_products else [],
         "recent_orders": Order.objects.order_by("-created_at")[:5] if can_orders else [],
     })
@@ -103,15 +111,27 @@ def product_delete(request, pk):
 
 @studio_access("view_category")
 def categories(request):
+    form = CategoryGroupImagesForm(request.POST or None, request.FILES or None)
+    if request.method == "POST":
+        if not request.user.has_perm("shop.change_category"):
+            raise PermissionDenied
+        if form.is_valid():
+            for group in (Category.Group.FEMME, Category.Group.ENFANTS):
+                image = form.cleaned_data.get(group.value)
+                if image:
+                    CategoryGroupImage.objects.update_or_create(group=group.value, defaults={"image_file": image})
+            messages.success(request, "Images des rayons enregistrées.")
+            return redirect("studio:categories")
     return render(request, "shop/studio/categories.html", {"section": "categories", "title": "Collections",
-        "page": page(request, Category.objects.all())})
+        "page": page(request, Category.objects.all()), "group_image_form": form,
+        "group_images": {image.group: image for image in CategoryGroupImage.objects.all()}})
 
 @studio_access()
 def category_form(request, pk=None):
     if not request.user.has_perm("shop.change_category" if pk else "shop.add_category"):
         raise PermissionDenied
     obj = get_object_or_404(Category, pk=pk) if pk else None
-    form = CategoryForm(request.POST or None, instance=obj)
+    form = CategoryForm(request.POST or None, request.FILES or None, instance=obj)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Collection enregistrée.")
@@ -156,4 +176,20 @@ def order_detail(request, pk):
         messages.success(request, "Statut mis à jour.")
         return redirect("studio:order_detail", pk=pk)
     return render(request, "shop/studio/order_detail.html", {"section": "orders", "title": f"Commande n° {pk}",
-        "object": obj, "form": form, "lines": obj.lines.select_related("product")})
+        "object": obj, "form": form, "subtotal": obj.total - obj.delivery_fee,
+        "lines": obj.lines.select_related("product")})
+
+@studio_access()
+def delivery_settings(request):
+    settings = StoreSettings.current()
+    if not request.user.has_perm("shop.change_storesettings"):
+        raise PermissionDenied
+    form = DeliverySettingsForm(request.POST or None, instance=settings)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Frais de livraison mis à jour.")
+        return redirect("studio:delivery_settings")
+    return render(request, "shop/studio/delivery_settings.html", {
+        "section": "delivery", "title": "Livraison", "form": form,
+        "delivery_fee": settings.delivery_fee,
+    })

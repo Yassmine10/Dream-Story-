@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Connexion · Dream Story Studio</title>
+  <link rel="stylesheet" href="{% static 'shop/studio/studio.css' %}">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <img class="login-logo" src="{% static 'shop/studio/logo.webp' %}" alt="Logo Dream Story">
+    <p class="eyebrow">Espace sécurisé</p>
+    <h1>Bienvenue</h1>
+    <p class="login-intro">Connectez-vous pour gérer votre boutique Dream Story.</p>
+    {% if form.errors %}<div class="login-error" role="alert">Identifiant ou mot de passe incorrect. Réessayez.</div>{% endif %}
+    {% if next and user.is_authenticated %}<div class="login-error" role="alert">Ce compte n’a pas accès à l’administration.</div>{% endif %}
+    <form method="post" class="login-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label for="id_username">Identifiant</label>
+      <input type="text" name="username" id="id_username" autocomplete="username" required autofocus>
+      <label for="id_password">Mot de passe</label>
+      <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+      <button class="button login-submit" type="submit">Se connecter <span aria-hidden="true">→</span></button>
+    </form>
+    <a class="login-store-link" href="http://127.0.0.1:5173/">← Retour à la boutique</a>
+  </main>
+</body>
+</html>

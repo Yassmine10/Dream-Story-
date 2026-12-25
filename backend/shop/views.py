@@ -6,7 +6,7 @@ from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.views.decorators.http import require_GET, require_POST
 from django.views.decorators.csrf import ensure_csrf_cookie
-from .models import Category, Product, Order, OrderLine
+from .models import Category, CategoryGroupImage, Product, Order, OrderLine, StoreSettings
 
 @require_GET
 @ensure_csrf_cookie
@@ -49,7 +49,9 @@ def products(request):
             ],
             "description": p.description,
         })
-    return JsonResponse({"products": items, "categories": categories})
+    group_images = {image.group: image.image_file.url for image in CategoryGroupImage.objects.all() if image.image_file}
+    return JsonResponse({"products": items, "categories": categories, "group_images": group_images,
+                         "delivery_fee": StoreSettings.current().delivery_fee})
 
 @require_POST
 @transaction.atomic
@@ -96,11 +98,15 @@ def create_order(request):
             raise ValueError
     except (ValueError, TypeError, KeyError, AttributeError, ValidationError):
         return JsonResponse({"error": "Veuillez vérifier les informations de commande."}, status=400)
-    total = sum((products_by_id[key[0]].price * qty for key, qty in quantities.items()), Decimal("0"))
-    order = Order.objects.create(name=name, email=email, phone=phone, address=address, total=total)
+    subtotal = sum((products_by_id[key[0]].price * qty for key, qty in quantities.items()), Decimal("0"))
+    delivery_fee = StoreSettings.current().delivery_fee
+    total = subtotal + delivery_fee
+    order = Order.objects.create(name=name, email=email, phone=phone, address=address,
+                                 delivery_fee=delivery_fee, total=total)
     OrderLine.objects.bulk_create([
         OrderLine(order=order, product=products_by_id[key[0]], quantity=qty, unit_price=products_by_id[key[0]].price,
                   chosen_color=key[1], chosen_size=key[2])
         for key, qty in quantities.items()
     ])
-    return JsonResponse({"id": order.pk, "total": total}, status=201)
+    return JsonResponse({"id": order.pk, "subtotal": subtotal, "delivery_fee": delivery_fee,
+                         "total": total}, status=201)

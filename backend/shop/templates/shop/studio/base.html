@@ -16,11 +16,12 @@
     {% if perms.shop.view_product %}<a class="{% if section == 'products' %}selected{% endif %}" href="{% url 'studio:products' %}"><i>◇</i> Produits</a>{% endif %}
     {% if perms.shop.view_category %}<a class="{% if section == 'categories' %}selected{% endif %}" href="{% url 'studio:categories' %}"><i>▱</i> Collections</a>{% endif %}
     {% if perms.shop.view_order %}<a class="{% if section == 'orders' %}selected{% endif %}" href="{% url 'studio:orders' %}"><i>♧</i> Commandes {% if nav_new_count %}<b class="nav-count">{{ nav_new_count }}</b>{% endif %}</a>{% endif %}
+    {% if perms.shop.change_storesettings %}<a class="{% if section == 'delivery' %}selected{% endif %}" href="{% url 'studio:delivery_settings' %}"><i>⌑</i> Livraison</a>{% endif %}
   </nav>
   <div class="profile"><span class="avatar">{{ request.user.username|first|upper }}</span><span><b>{{ request.user.get_full_name|default:request.user.username }}</b><small>Administration</small></span></div>
 </aside>
 <div class="studio-main">
-<header class="topbar"><span>Studio &nbsp;/&nbsp; <b>{{ title }}</b></span><a href="/" target="_blank">Voir la boutique ↗</a></header>
+<header class="topbar"><span>Studio &nbsp;/&nbsp; <b>{{ title }}</b></span><a href="http://127.0.0.1:5173/" target="_blank" rel="noopener">Voir la boutique ↗</a></header>
 <main class="content">
 {% if messages %}<div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
 {% block content %}{% endblock %}

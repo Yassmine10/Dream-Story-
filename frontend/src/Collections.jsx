@@ -1,6 +1,6 @@
 import React from 'react'
 
-export function buildGroups(categories, products) {
+export function buildGroups(categories, products, groupImages = {}) {
   const groups = {}
   for (const category of categories) {
     const group = groups[category.group] ||= { slug: category.group, label: category.group_label, categories: [] }
@@ -8,6 +8,7 @@ export function buildGroups(categories, products) {
     group.categories.push({ slug: category.slug, label: category.name, image })
     if (!group.image && image) group.image = image
   }
+  for (const [slug, image] of Object.entries(groupImages)) if (groups[slug] && image) groups[slug].image = image
   return groups
 }
 
